@@ -1,0 +1,10 @@
+*.png
+.DS_Store
+.context/
+data/
+__pycache__/
+*.pyc
+.env
+*.db
+tmp/
+test_*.py
