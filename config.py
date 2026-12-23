@@ -26,6 +26,7 @@ SIGHTENGINE_API_SECRET = _get_env("SIGHTENGINE_API_SECRET")
 AIORNOT_API_KEY = _get_env("AIORNOT_API_KEY")
 REALITYDEFENDER_API_KEY = _get_env("REALITYDEFENDER_API_KEY")
 HIVE_API_KEY = _get_env("HIVE_API_KEY")
+VERIFLIED_KEY = _get_env("VERIFLIED_KEY")
 TRUTHSCAN_API_SECRET = _get_env("TRUTHSCAN_API_SECRET")
 RESEMBLE_API_KEY = _get_env("RESEMBLE_API_KEY")
 WINSTON_API_KEY = _get_env("WINSTON_API_KEY")
@@ -210,6 +211,7 @@ DETECTOR_DISPLAY_NAMES = {
     "realitydefender": "RealityDefender",
     "resemble": "Resemble",
     "sightengine": "SightEngine",
+    "veriflied": "Veriflied",
     "truthscan": "TruthScan",
     "winston": "Winston AI",
 }

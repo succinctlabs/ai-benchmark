@@ -45,6 +45,64 @@ class ImageDetector(ABC):
         raise NotImplementedError
 
 
+class VerifliedDetector(ImageDetector):
+    """Send original image bytes to the Veriflied v1 API."""
+
+    name = "veriflied"
+    api_url = (
+        "https://verifly-api.grayisland-05f78861.swedencentral.azurecontainerapps.io"
+        "/customer/v1/predict"
+    )
+
+    def __init__(self, api_key: str = None):
+        self.api_key = (api_key or config.VERIFLIED_KEY).strip()
+        if not self.api_key:
+            raise ValueError("Set VERIFLIED_KEY to use Veriflied")
+
+    async def detect_async(
+        self,
+        image_bytes: bytes,
+        session: aiohttp.ClientSession,
+        presigned_url: str = None,
+    ) -> DetectionResult:
+        with Image.open(io.BytesIO(image_bytes)) as image:
+            mime = Image.MIME.get(image.format, "application/octet-stream")
+            filename = "image." + image.format.lower()
+        form = aiohttp.FormData()
+        form.add_field("image", image_bytes, filename=filename, content_type=mime)
+        # Accepted uploads can consume quota even when analysis fails.
+        async with session.post(
+            self.api_url,
+            headers={"X-API-Key": self.api_key},
+            data=form,
+            allow_redirects=False,
+            timeout=aiohttp.ClientTimeout(total=60),
+        ) as response:
+            if response.status != 200:
+                raise RuntimeError(f"Veriflied API returned HTTP {response.status}")
+            payload = await response.json()
+
+        predictions = payload.get("predictions") if isinstance(payload, dict) else None
+        if not isinstance(predictions, list) or len(predictions) != 1 or payload.get("error"):
+            raise ValueError("Expected one Veriflied prediction")
+        prediction = predictions[0]
+        if not isinstance(prediction, dict) or prediction.get("error"):
+            raise ValueError("Veriflied analysis failed")
+        display = prediction.get("display")
+        if not isinstance(display, dict):
+            raise ValueError("Missing Veriflied display result")
+        score, band = display.get("score"), display.get("band")
+        if band not in ("AI_GENERATED", "PROBABLY_REAL", "REAL"):
+            raise ValueError("Unknown Veriflied band")
+        if type(score) not in (int, float) or not 0 <= score <= 100:
+            raise ValueError("Invalid Veriflied score")
+        # Exclude image metadata, provenance and account quota from the database.
+        return DetectionResult(
+            ai_score=score / 100.0,
+            raw_response={"display": {"score": score, "band": band}},
+        )
+
+
 class SightEngineDetector(ImageDetector):
     """SightEngine AI detection API."""
 
@@ -824,6 +882,7 @@ class InazaDetector(ImageDetector):
 
 # Registry of available detectors
 DETECTORS = {
+    "veriflied": VerifliedDetector,
     "sightengine": SightEngineDetector,
     "aiornot": AIorNotDetector,
     "realitydefender": RealityDefenderDetector,
