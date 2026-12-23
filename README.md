@@ -89,6 +89,25 @@ Images are organized into groups for different benchmark runs:
 | winston         | Winston AI       | ai_probability (0-1)                   |
 | illuminarty     | Illuminarty      | data.probability (0-1)                 |
 | inaza           | Inaza            | overall_risk_score (0-1)               |
+| veriflied       | Veriflied        | display.score / 100 (higher = more AI signal) |
+
+### Veriflied
+
+Set `VERIFLIED_KEY` in your local `.env` using your own
+[Veriflied API account](https://www.veriflied.dk/en/developers).
+API access requires a [paid plan](https://www.veriflied.dk/en/pricing).
+Only submit images you have permission to share with the service.
+For example, after configuring storage and importing images:
+
+```bash
+python detector.py -d veriflied -t base --limit 1 --concurrency 1
+```
+
+This sends one image to the external API and can consume quota even if
+analysis fails. The adapter does not retry. The normalized score is signal
+strength for ranking, not a calibrated probability. Use the stored
+`display.band` for the provider's verdict. The detector targets AI-generated
+content, including local generative edits, not conventional retouching.
 
 ## Generators
 
